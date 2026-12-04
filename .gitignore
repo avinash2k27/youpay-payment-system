@@ -1,0 +1,52 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.mypy_cache/
+.ruff_cache/
+
+# Test & coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+test-results.xml
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+secrets/
+.secrets
+
+# Build artifacts & archives
+build/
+dist/
+*.egg-info/
+target/
+image.tar.gz
+
+# Logs
+*.log
+logs/
+
+# IDE & OS temporary files
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

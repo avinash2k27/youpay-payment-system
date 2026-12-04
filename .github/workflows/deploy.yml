@@ -1,0 +1,71 @@
+name: YouPay CI/CD Pipeline to AWS
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+        cache: 'pip'
+
+    - name: Install Dependencies & Run Tests
+      run: |
+        python -m venv .venv
+        .venv/bin/pip install -r requirements.txt
+        .venv/bin/pytest
+
+  deploy-to-aws:
+    name: Deploy Container to AWS EC2
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Build Docker image
+      run: |
+        docker build -t youpay:latest .
+
+    - name: Save Docker image as Tarball
+      run: |
+        docker save youpay:latest | gzip > image.tar.gz
+
+    - name: Copy Tarball to EC2 via SCP
+      uses: appleboy/scp-action@v0.1.7
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        source: "image.tar.gz"
+        target: "/home/${{ secrets.EC2_USERNAME }}/"
+
+    - name: Load and Run Image on EC2 via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USERNAME }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          docker load -i /home/${{ secrets.EC2_USERNAME }}/image.tar.gz
+          docker stop youpay || true
+          docker rm youpay || true
+          docker run -d --name youpay -p 8080:8080 youpay:latest
+          rm /home/${{ secrets.EC2_USERNAME }}/image.tar.gz
